@@ -1,0 +1,567 @@
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        <link rel="shortcut icon" type="image/jpg" href="img/small_icon.png"/>
+        <title>MetaSlicerFKN</title>
+        <link rel="stylesheet" href="script/semantic/semantic.min.css">
+        <script src="script/jquery.min.js"></script>
+        <script src="script/semantic/semantic.min.js"></script>
+        <script src="script/viewstl/build/stl_viewer.min.js"></script>
+        <script src="script/gcode-viewer/gcode-viewer.min.js"></script>
+        <script src="../script/ao_module.js"></script>
+        <style>
+            body{
+                background-color:white;
+                position: absolute;
+                top:0px;
+                left:0px;
+                height: 100%;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .previewWindow{
+                width: 100%;
+                height: 100%;
+                border: 0px solid transparent;
+                background-color: #f7f7f7 !important;
+            }
+
+            .navi{
+                width: 100%;
+                height: 50px;
+                background-color: #f5f5f6;
+                padding: 4px;
+                padding-left: 12px;
+                padding-right: 12px;
+                color: #3849aa;
+                flex-shrink: 0;
+            }
+
+            .preview-container{
+                flex: 1;
+                overflow: hidden;
+                background-color: #f7f7f7;
+            }
+
+            .settings-container{
+                height: 280px;
+                background-color: white;
+                border-top: 2px solid #e0e0e0;
+                flex-shrink: 0;
+                display: flex;
+                overflow: hidden;
+            }
+
+            .optionbar{
+                overflow-y: auto;
+                overflow-x: hidden;
+                flex: 1;
+                padding: 12px;
+            }
+
+            .action-buttons{
+                width: 200px;
+                padding: 12px;
+                border-left: 1px solid #e0e0e0;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 8px;
+                flex-shrink: 0;
+            }
+
+            .column{
+                padding: 0px !important;
+            }
+
+            /* Горизонтальная прокрутка для формы */
+            .optionbar .ui.form{
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 12px;
+            }
+
+            .optionbar .ui.divider{
+                display: none;
+            }
+
+            @media (max-width: 1200px) {
+                .optionbar .ui.form{
+                    grid-template-columns: repeat(3, 1fr);
+                }
+            }
+
+            @media (max-width: 900px) {
+                .optionbar .ui.form{
+                    grid-template-columns: repeat(2, 1fr);
+                }
+            }
+
+        </style>
+    </head>
+    <body>
+        <!-- Верхняя навигация -->
+        <div class="navi">
+            <img src="img/small_icon.png" style="width: 2em; display: inline-block; margin-top:-12px; margin-right: 8px; vertical-align:middle; pointer-events: none; user-select: none;">
+            <p style="pointer-events: none; user-select: none; font-size: 2em; padding-top: 3px;display: inline-block;">MetaSlicer</p>
+            <button class="ui basic right floated icon button" onclick="selectFileToSlice();" style="color: rgba(0, 34, 122,.87) !important;" title="Open STL"><i class="folder open icon"></i></button>
+        </div>
+
+        <!-- 3D Превью -->
+        <div class="preview-container">
+            <div id="preview" style="width: 100%; height: 100%;">
+                <iframe id="previewIframe" class="previewWindow" src='./nofile.html'></iframe>
+            </div>
+        </div>
+
+        <!-- Панель настроек снизу -->
+        <div class="settings-container">
+            <div id="optionForm" class="optionbar">
+                <form class="ui form" id="sliceConfig">
+                        <!-- Bed related configs -->
+                        <div class="field">
+                            <label>Nozzle Temperature (°C)</label>
+                            <input type="number" name="hot-end-temperature" value="200">
+                        </div>
+                        <div class="field">
+                            <label>Bed Temperature (°C)</label>
+                            <input type="number" name="bed-temperature" value="60">
+                        </div>
+                        <div class="field">
+                            <label>Bed Width (mm)</label>
+                            <input type="number" name="bed-width" value="200">
+                        </div>
+                        <div class="field">
+                            <label>Bed Depth (mm)</label>
+                            <input type="number" name="bed-depth" value="200">
+                        </div>
+
+                        <div class="ui divider"></div>
+
+                        <!-- Extrusion related configs -->
+                        <div class="field">
+                            <label>Nozzle Diameter (mm)</label>
+                            <input type="number" unit="micrometer" name="extrusion-width" min="0.1" step="0.1" value="0.4">
+                        </div>
+                        <div class="field">
+                            <label>Filament Diameter (mm)</label>
+                            <input type="number" unit="micrometer" name="filament-diameter" min="0.1" step="0.05" value="1.75">
+                        </div>
+                        <div class="field">
+                            <label>Layer Height (mm)</label>
+                            <input type="number" unit="micrometer" name="layer-thickness" min="0.1" step="0.05" value="0.2">
+                        </div>
+                        <div class="field">
+                            <label>Extrusion Multplier (%)</label>
+                            <input type="number" name="extrusion-multiplier" value="100">
+                        </div>
+
+
+                        <!-- Speed related settings -->
+                        <div class="ui divider"></div>
+                        <div class="field">
+                            <label>Print Speed (mm/s)</label>
+                            <input type="number" name="layer-speed" value="50">
+                        </div>
+                        <div class="field">
+                            <label>Move Speed (mm/s)</label>
+                            <input type="number" name="move-speed" value="110">
+                        </div>
+                        <div class="field">
+                            <label>Top Layer Count</label>
+                            <input type="number" name="number-top-layers" value="3">
+                        </div>
+                        <div class="field">
+                            <label>Bottom Layer Count</label>
+                            <input type="number" name="number-bottom-layers" value="3">
+                        </div>
+
+                        <div class="ui divider"></div>
+                        <!-- Adhesion related configs-->
+                        <div class="field">
+                            <label>Brim Count</label>
+                            <input type="text" name="brim-count" value="3">
+                        </div>
+                        <div class="field">
+                            <label>Skirt Count</label>
+                            <input type="text" name="skirt-count" value="3">
+                        </div>
+
+                        <div class="field">
+                            <div class="ui checkbox">
+                            <input type="checkbox" name="support-enabled" tabindex="0" class="hidden">
+                            <label>Enable Support Material</label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Кнопки действий справа -->
+                <div class="action-buttons">
+                    <button onclick="selectFileToSlice();" class="ui fluid button actionbtn" style="background-color: #6e74dc; color: white;">1. Load STL</button>
+                    <button id="slicebutton" onclick="previewGcode(this);" class="ui fluid disabled button actionbtn" style="background-color: #6e74dc; color: white;">2. Slice</button>
+                    <button id="savebutton" onclick="saveGcode();" class="ui fluid disabled button actionbtn" style="background-color: #3849aa; color: white;">3. Save</button>
+                </div>
+            </div>
+
+        <!-- Модальное окно -->
+        <div id="savedDialog" class="ui basic modal">
+                <div class="ui icon header">
+                    <i class="green checkmark icon"></i>
+                    Gcode Saved
+                </div>
+                <div class="content" align="center">
+                    <p>The gcode file has been saved to your file system</p>
+                </div>
+                <div class="actions">
+                    <div class="ui ok inverted button">
+                        OK
+                    </div>
+                </div>
+            </div>
+
+        <script>
+			let gcodeFilePath = "";
+            let stlFilePath = "";
+            let inputModelFilename = "";
+            let currentSettings = {};
+            let standaloneMode = false;
+            let bufferedGcode = "";
+            let standalone_gcodeRenderer = null;
+
+            //Send a warning to user about the ao_module not found issue
+            $(document).ready(function(){
+                console.log("Hey, if you see the ao_module.js not found error above this line, that means you are running this script in stand-alone mode which is normal :)");
+                $(".year").text(new Date().getFullYear());
+            });
+
+            $('.ui.checkbox').checkbox();
+            $(".ui.modal").modal();
+
+            //Check if there are any input files
+            if (typeof ao_module_loadInputFiles != 'undefined'){
+                var inputFiles = ao_module_loadInputFiles();
+                if (inputFiles != null){
+                    //We can only handle one file at a time
+                    var file = inputFiles[0];
+                    console.log(file);
+                    loadSTLFile(file.filename, file.filepath);
+                }else{
+                    $("#previewIframe").attr("src", "./nofile.html");
+                }
+
+                //There is no place to show the author attributes :(
+                $("#authorAttributes").hide();
+            }else{
+                //Running in standalone mode. Hide the save to file
+                standaloneMode = true;
+                $("#previewIframe").attr("src", "./nofile.html");
+            }
+
+            
+            //Load all input field value from localStorage if exists
+            var lastSettings = localStorage.getItem("SlicerA-settings");
+            if (lastSettings == "" || lastSettings == null || lastSettings == undefined){
+                //No setting exists. Build one from default settings
+                $("input").each(function(){
+                    if ($(this).type != "checkbox"){
+                        currentSettings[$(this).attr("name")] = $(this).val();
+                    }
+                });
+            }else{
+                //Setting exists. Restore it
+                currentSettings = JSON.parse(lastSettings);
+                $("input").each(function(){
+                    var key = $(this).attr("name");
+                    if (currentSettings[key] != undefined){
+                        $(this).val(currentSettings[key]);
+                    }
+                });
+            }
+           
+
+            //Create event listener to remember all input change in localStorage
+            $("input").on("change", function(data){
+                var newValue = $(this).val();
+                currentSettings[$(this).attr("name")] = newValue;
+                localStorage.setItem("SlicerA-settings", JSON.stringify(currentSettings));
+            });
+
+            function handleSliceAndDownload(btn, callback=undefined){
+                $(btn).addClass("loading");
+                //Read the file as blob
+                let reader = new FileReader();
+                reader.onload = function() {
+                    //console.log(reader.result);
+                    var configs = generateConfigFromForm();
+                    var options =JSON.stringify(configs);
+                    
+                    $.ajax({
+                        url: "./sliced?options=" + options,
+                        method: "POST",
+                        data: reader.result,
+                        success: function(data){
+                            if (data.error !== undefined){
+                                alert(data.error);
+                            }else{
+                                if (callback != undefined){
+                                    callback(data);
+                                }else{
+                                    console.log(data);
+                                }
+
+                            }
+                            $(btn).removeClass("loading");
+
+                            //console.log(data);
+                        }
+                    })
+                    
+                };
+
+                reader.readAsDataURL(stlFilePath);
+            }
+
+            function downloadBufferedGcode(gcodeData){
+                //OK! Download the return as gcode file
+                var element = document.createElement('a');
+                element.setAttribute('href', 'data:application/gcode;charset=utf-8,' + encodeURIComponent(gcodeData));
+                element.setAttribute('download', stlFilePath.name.replace(".stl",".gcode"));
+
+                element.style.display = 'none';
+                document.body.appendChild(element);
+
+                element.click();
+
+                document.body.removeChild(element);
+            }
+
+
+            function previewGcode(btn){
+                if (standaloneMode == true){
+                    //Running in standalone mode. Slice and download the file
+                    handleSliceAndDownload(btn, function(gcode){
+                        //Update the global gcode buffer and ready to be downloaded
+                        bufferedGcode = gcode;
+
+                        //Render the gcode to preview
+                        var renderer = new gcodeViewer.GCodeRenderer(gcode, $("#preview").width(), $("#preview").height(), new gcodeViewer.Color(0x808080))
+                        renderer.colorizer = new gcodeViewer.SimpleColorizer(new gcodeViewer.Color("#f0f043"))
+                        $("#preview").html("");
+                        $("#preview").append(renderer.element())
+                        renderer.render().then(() => {
+                            //Append flag to the viewer to mark it as auto resize canvas
+                            $("#preview").find("canvas").addClass("autoresize");
+
+                            //Allow gcode saving
+                            $("#savebutton").removeClass("disabled");
+
+                            //Set the renderer to global object
+                            standalone_gcodeRenderer = renderer;
+                        });
+
+                    });
+                    return;
+                }
+
+                //Generate a gcode at tmp folder and load it as preview
+                var configs = generateConfigFromForm();
+                if (stlFilePath == ""){
+                    alert("No STL file selected")
+                    return;
+                }
+                $(btn).addClass("loading");
+                $.ajax({
+                    url: "./slice",
+                    method: "post",
+                    data: {options: JSON.stringify(configs), file: stlFilePath},
+                    success: function(data){
+                        if (data.error != undefined){
+                            alert(data.error);
+                        }else{
+                            //Removing the loading animation
+                            $(btn).removeClass("loading");
+
+                            //Load the gcode viewer
+                            $("#previewIframe").attr("src", "");
+                            setTimeout(function(){
+                                //Set Timeout is needed on older version of Firefox
+                                var url = `../SystemAO/utilities/gcodeViewer.html#[{"filepath"%3A"${encodeURIComponent(data)}"%2C"filename"%3A"Gcode Preview"}]`;
+                                $("#previewIframe").attr("src", url);
+                            }, 500);
+
+                            //Enable the save button
+                            $("#savebutton").removeClass("disabled");
+                            gcodeFilePath = data;
+                        }
+                    }
+                });
+            }
+
+            function generateConfigFromForm(){
+                var config = {};
+
+                //Generate the config from the settings
+                $("#sliceConfig").find("input").each(function(){
+                    var key = $(this).attr("name");
+                    var val = $(this).val();
+                    if ($(this).attr("unit") == "micrometer"){
+                        //x1000 for this value
+                        val = parseFloat(val) * 1000;
+                    }else if ($(this).attr('type') == "checkbox"){
+                        val = ($(this)[0].checked == true)
+                    }else{
+                        val = parseFloat(val);
+                    }
+                    config[key] = val;
+                });
+
+                //Manually inject some configs into the object
+                config["initial-bed-temperature"] = config["bed-temperature"];
+                config["initial-hot-end-temperature"] = config["hot-end-temperature"];
+                config["initial-layer-speed"] = Math.min(config["layer-speed"]/2, 25);
+                config["initial-layer-thickness"] = Math.min(config["layer-thickness"]/2, 100);
+
+                return config;
+            }
+
+            //Select a location to save the gcode
+            function saveGcode(){
+                var outputFilename = "";
+                if (inputModelFilename == ""){
+                    outputFilename = "output.gcode";
+                }else{
+                    var tmp = inputModelFilename.split(".");
+                    tmp.pop();
+                    outputFilename = tmp.join(".") + ".gcode";
+                }
+
+
+                if (standaloneMode){
+                    //Use the gcode in buffer
+                    downloadBufferedGcode(bufferedGcode);
+                }else{
+                    //Open File selector at the same folder as the src stl
+                    var tmp = stlFilePath.split("/");
+                    tmp.pop();
+                    var defaultPath = tmp.join("/");
+                    ao_module_openFileSelector(handleFileSave, defaultPath, "new",false, {
+                        defaultName: outputFilename
+                    });
+                }
+               
+
+            }
+
+            function handleFileSave(filedata){
+                for (var i=0; i < filedata.length; i++){
+                    var filename = filedata[i].filename;
+                    var filepath = filedata[i].filepath;
+
+                    $.ajax({
+                        url: "saveGcode",
+                        data: {src: gcodeFilePath, dest: filepath},
+                        success: function(data){
+                            console.log(data);
+                            $("#savedDialog").modal("show");
+                        }
+                    })
+                }
+            }
+
+            //Load STL File in ArozOS mode
+            function loadSTLFile(filename, filepath){
+                var targetURL = `../SystemAO/utilities/stlViewer.html#[{"filepath"%3A"${encodeURIComponent(filepath)}"%2C"filename"%3A"${filename}"}]`;
+                $("#previewIframe").attr("src", targetURL);
+                stlFilePath = filepath;
+                $("#slicebutton").removeClass("disabled");
+                $("#savebutton").addClass("disabled");
+            }
+
+            //Loading STL file in standalone mode
+            function standaloneLoadSTLFile(fileObject){
+                $("#preview").html(``);
+
+                //Start reading the stl file
+                const reader = new FileReader();
+                reader.addEventListener("load", function () {
+                    //Read completed. Pass it to STLviewer
+                    var stl_viewer=new StlViewer(document.getElementById("preview"), { 
+                        models: [{id: 0, filename: reader.result, color: "#757de8"}],
+                        canvas_height: window.innerHeight,
+                        canvas_width: "100%"
+                    });
+
+                    //Update the attributes for slicing
+                    stlFilePath = fileObject;
+                    $("#slicebutton").removeClass("disabled");
+
+                }, false);
+
+                if (fileObject) {
+                    reader.readAsDataURL(fileObject);
+                }
+               
+                console.log(fileObject);
+            }
+
+            function selectFileToSlice(){
+                if (standaloneMode){
+                    var input = document.createElement('input');
+                    input.type = "file";
+                    input.multiple = false;
+                    input.accept = ".stl";
+                    input.onchange = e => { 
+                        var files = e.target.files; 
+                        standaloneLoadSTLFile(files[0]);
+                    }
+                    input.click();
+                }else{
+                    ao_module_openFileSelector(fileSelected, "", "file",false, option = {
+                        filter: ["stl"]   
+                    });
+                }
+              
+            }
+
+            function fileSelected(filedata){
+                $("#previewIframe").attr("src", "");
+                for (var i=0; i < filedata.length; i++){
+                    var filename = filedata[i].filename;
+                    var filepath = filedata[i].filepath;
+                    setTimeout(function(){
+                        loadSTLFile(filename, filepath);
+                    }, 500);
+                    inputModelFilename = filename;
+                }
+            }
+
+            function handleWindowResize(){
+                // Размеры теперь управляются через flexbox, но нужно обновить canvas
+                if ($("#preview").find(".autoresize").length > 0){
+                    var targetCanvas = $("#preview").find(".autoresize");
+                    $(targetCanvas).css({
+                        width:  $("#preview").width(),
+                        height:  $("#preview").height()
+                    });
+
+                    if (standalone_gcodeRenderer != null){
+                        standalone_gcodeRenderer.resize($("#preview").width(), $("#preview").height());
+                    }
+                }
+            }
+
+            handleWindowResize();
+            $(window).on("resize", function(){
+                handleWindowResize();
+            })
+        </script>
+    </body>
+</html>
