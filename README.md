@@ -55,7 +55,7 @@ Frontend будет доступен по адресу `http://localhost:3000`
 ```bash
 cd backend
 go mod download
-go run main.go
+go run . -port :8090
 ```
 
 Backend будет работать на порту `8090`
